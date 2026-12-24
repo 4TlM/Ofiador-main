@@ -1,0 +1,80 @@
+@Ofiador.API_HostAddress = http://localhost:8080
+@token = replace-with-a-valid-jwt
+
+### List active products for an enterprise
+GET {{Ofiador.API_HostAddress}}/api/produtos?idEmpresa=1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Get a product by ID
+GET {{Ofiador.API_HostAddress}}/api/produtos/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Find products by barcode or name
+GET {{Ofiador.API_HostAddress}}/api/produtos?idEmpresa=1&busca=7891234567890
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Create a product
+POST {{Ofiador.API_HostAddress}}/api/produtos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigoBarras": "7891234567890",
+  "nome": "Produto de exemplo",
+  "preco": 12.50,
+  "estoque": 20,
+  "idEmpresa": 1
+}
+
+###
+
+### Update product price and stock
+PUT {{Ofiador.API_HostAddress}}/api/produtos/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigoBarras": "7891234567890",
+  "nome": "Produto de exemplo",
+  "preco": 13.00,
+  "estoque": 20,
+  "idEmpresa": 1,
+  "ativo": true
+}
+
+###
+
+### Register a sale on the customer's account
+POST {{Ofiador.API_HostAddress}}/api/pdv/vendas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "idCliente": 1,
+  "itens": [{ "idProduto": 1, "quantidade": 2 }],
+  "pagarAgora": false,
+  "parcelas": 1
+}
+
+###
+
+### Register and pay a sale immediately
+POST {{Ofiador.API_HostAddress}}/api/pdv/vendas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "idCliente": 1,
+  "itens": [{ "idProduto": 1, "quantidade": 2 }],
+  "pagarAgora": true,
+  "metodoPagamento": "pix"
+}

@@ -10,6 +10,8 @@ const Modal = ({
   footer,
   size = "md",
   showCloseButton = true,
+  overlayClassName = "",
+  contentClassName = "",
 }) => {
   useEffect(() => {
     if (isOpen) {
@@ -40,7 +42,7 @@ const Modal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${overlayClassName}`}
       onClick={handleBackdropClick}
     >
       <div
@@ -48,7 +50,7 @@ const Modal = ({
         onClick={onClose}
       />
       <div
-        className={`relative bg-white rounded-xl shadow-xl ${sizes[size]} w-full max-h-[90vh] overflow-hidden animate-in fade-in zoom-in duration-200`}
+        className={`relative bg-white rounded-xl shadow-xl ${sizes[size]} w-full max-h-[90vh] overflow-hidden animate-in fade-in zoom-in duration-200 ${contentClassName}`}
       >
         {(title || showCloseButton) && (
           <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex justify-between items-center z-10">

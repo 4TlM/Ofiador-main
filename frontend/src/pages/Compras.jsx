@@ -15,6 +15,7 @@ import Card, { CardBody, CardHeader } from "../components/ui/Card";
 import Modal from "../components/ui/Modal";
 import Input from "../components/ui/Input";
 import Badge from "../components/ui/Badge";
+import { CupomModal } from "../components/Cupom";
 
 // Modal de cadastro rápido de cliente
 const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
@@ -480,6 +481,8 @@ const Compras = () => {
   const [loading, setLoading] = useState(false);
   const [loadingCompras, setLoadingCompras] = useState(false);
   const [showClienteModal, setShowClienteModal] = useState(false);
+  const [cupom, setCupom] = useState(null);
+  const [nomeNoCupom, setNomeNoCupom] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
   const [inputValue, setInputValue] = useState("");
@@ -517,6 +520,7 @@ const Compras = () => {
       filterComprasByCliente(formData.idCliente);
     } else {
       setClienteSelecionado(null);
+      setNomeNoCupom("");
       setLimiteAlert({ show: false, message: "", disponivel: 0 });
       setCompras([]);
     }
@@ -619,6 +623,7 @@ const Compras = () => {
         valor_Total: parseFloat(formData.valor_Total),
         data_Compra: dataCorreta.toISOString(),
         parcelas: parseInt(formData.parcelas),
+        nomeNoCupom: nomeNoCupom.trim(),
       };
 
       if (
@@ -633,8 +638,20 @@ const Compras = () => {
         ).toISOString();
       }
 
-      await api.post("/compras", compraData);
+      const response = await api.post("/compras", compraData);
       toast.success("Compra registrada com sucesso!");
+      try {
+        if (!response.data?.cupomToken) {
+          throw new Error("A compra foi registrada sem o token do cupom.");
+        }
+        const cupomResponse = await api.get(
+          `/compras/cupom/${encodeURIComponent(response.data.cupomToken)}`
+        );
+        setCupom(cupomResponse.data);
+      } catch (cupomError) {
+        console.error("Erro ao carregar cupom da compra:", cupomError);
+        toast.error("Compra registrada, mas não foi possível carregar o cupom.");
+      }
 
       if (formData.idCliente) await filterComprasByCliente(formData.idCliente);
       await loadClientes();
@@ -647,6 +664,7 @@ const Compras = () => {
         parcelas: 1,
         dataPrimeiroVencimento: "",
       });
+      setNomeNoCupom("");
     } catch (error) {
       toast.error(
         error.response?.data?.erro ||
@@ -661,6 +679,7 @@ const Compras = () => {
   const handleClienteCriado = (novoCliente) => {
     setClientes([...clientes, novoCliente]);
     setFormData({ ...formData, idCliente: novoCliente.idCliente.toString() });
+    setNomeNoCupom(novoCliente.nome || "");
     toast.success("Cliente adicionado e selecionado automaticamente");
   };
 
@@ -900,12 +919,16 @@ const Compras = () => {
                             }
                           : null
                       }
-                      onChange={(opt) =>
+                      onChange={(opt) => {
+                        const cliente = clientes.find(
+                          (item) => item.idCliente === opt?.value
+                        );
                         setFormData({
                           ...formData,
                           idCliente: opt ? opt.value.toString() : "",
-                        })
-                      }
+                        });
+                        setNomeNoCupom(cliente?.nome || "");
+                      }}
                       onInputChange={(val) => setInputValue(val)}
                       placeholder="Pesquisar cliente..."
                       isClearable
@@ -1008,6 +1031,17 @@ const Compras = () => {
               </div>
 
               <div>
+                <label className="input-label">Nome no cupom (opcional)</label>
+                <input
+                  className="input"
+                  value={nomeNoCupom}
+                  onChange={(event) => setNomeNoCupom(event.target.value)}
+                  maxLength={120}
+                  placeholder="Nome que aparecerá no cupom"
+                />
+              </div>
+
+              <div>
                 <label className="input-label">Data do 1º Vencimento</label>
                 <input
                   type="date"
@@ -1088,6 +1122,7 @@ const Compras = () => {
                     parcelas: 1,
                     dataPrimeiroVencimento: "",
                   });
+                  setNomeNoCupom("");
                 }}
               >
                 Limpar
@@ -1224,6 +1259,7 @@ const Compras = () => {
         onClienteCriado={handleClienteCriado}
         empresas={empresas}
       />
+      <CupomModal cupom={cupom} onClose={() => setCupom(null)} />
     </div>
   );
 };

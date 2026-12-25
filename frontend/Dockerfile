@@ -6,6 +6,7 @@ COPY package*.json ./
 RUN npm install
 
 COPY . .
+ARG VITE_PUBLIC_APP_URL
 RUN npm run build
 
 FROM nginx:alpine

@@ -6,6 +6,7 @@ using Ofiador.Application.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Ofiador.Application.Services
@@ -61,6 +62,12 @@ namespace Ofiador.Application.Services
     {
         throw new Exception("Empresa não encontrada");
     }
+
+        compra.CupomToken ??= Convert.ToHexString(
+            RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        compra.NomeNoCupom = string.IsNullOrWhiteSpace(compra.NomeNoCupom)
+            ? cliente.Nome
+            : compra.NomeNoCupom.Trim();
 
             if (compra.Valor_Total == 0) 
             {

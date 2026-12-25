@@ -22,14 +22,20 @@ namespace Ofiador.Test.UnitTests.Service
                 {
                     new() { IdProduto = 1, Quantidade = 2 }
                 },
-                Parcelas = 2
+                Parcelas = 2,
+                NomeNoCupom = "Nome do cupom",
+                Atendente = "Caixa 1"
             });
 
             Assert.Equal(50m, venda.ValorTotal);
             Assert.Equal("PENDENTE", venda.Status);
+            Assert.Equal(64, venda.CupomToken.Length);
             Assert.Equal(2, context.Produtos.Single().Estoque);
             Assert.Equal(1, context.CompraItens.Count());
             Assert.Equal(2, context.CompraParcelas.Count());
+            Assert.Equal("Nome do cupom", context.Compras.Single().NomeNoCupom);
+            Assert.Equal("Caixa 1", context.Compras.Single().Atendente);
+            Assert.False(context.Compras.Single().PagaNaCompra);
         }
 
         [Fact]
@@ -54,6 +60,8 @@ namespace Ofiador.Test.UnitTests.Service
             Assert.Equal(25m, context.Pagamentos.Single().ValorPago);
             Assert.True(context.CompraParcelas.Single().Pago);
             Assert.Equal("PAGO", context.Faturas.Single().Status);
+            Assert.True(context.Compras.Single().PagaNaCompra);
+            Assert.Equal("PIX", context.Compras.Single().MetodoPagamento);
         }
 
         [Fact]

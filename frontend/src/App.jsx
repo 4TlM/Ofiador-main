@@ -20,6 +20,7 @@ import Pdv from "./pages/Pdv";
 import Faturas from "./pages/Faturas";
 import Pagamentos from "./pages/Pagamentos";
 import Relatorios from "./pages/Relatorios";
+import CupomPublico from "./pages/CupomPublico";
 
 const theme = createTheme({
   palette: {
@@ -54,6 +55,7 @@ function AppRoutes() {
     <Routes>
       {/* Rota pública - sem layout */}
       <Route path="/login" element={<Login />} />
+      <Route path="/cupom/:token" element={<CupomPublico />} />
 
       {/* Rotas protegidas - COM LAYOUT */}
       <Route

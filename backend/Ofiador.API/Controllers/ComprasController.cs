@@ -43,37 +43,33 @@ namespace Ofiador.API.Controllers
                     IdEmpresa = dtos.IdEmpresa,
 
                     DataPrimeiroVencimento = dtos.DataPrimeiroVencimento,
+
+                    NomeNoCupom = dtos.NomeNoCupom,
+
+                    Atendente = ControllerContext.HttpContext?.User.Identity?.Name
                 };
           
                 var compraCriada = _compraService.CriarCompra(compra);
 
-                var response = new CompraDTOs
-            {
-                IdCompra = compra.IdCompra,
-
-                Valor_Total = compra.Valor_Total,
-
-                Data_Compra = compra.Data_Compra,
-
-                Parcelas = compra.Parcelas,
-
-                Cliente = compra.Cliente?.Nome ?? "",
-
-                Empresa = compra.Empresa?.Nome ?? "",
-
-                ParcelasCompra = compra.CompraParcelas.Select(cp => new ParcelaDTO
+                var response = new CompraCriadaDTOs
                 {
-                    NumeroParcela = cp.NumeroParcela,
-
-                    ValorParcela = cp.ValorParcela,
-
-                    Pago = cp.Pago,
-
-                    Status = cp.Status.ToString(),
-
-                    Datapagamento = cp.DataPagamento
-                }).ToList()
-            };
+                    IdCompra = compraCriada.IdCompra,
+                    Valor_Total = compraCriada.Valor_Total,
+                    Data_Compra = compraCriada.Data_Compra,
+                    Parcelas = compraCriada.Parcelas,
+                    Cliente = compraCriada.Cliente?.Nome ?? string.Empty,
+                    Empresa = compraCriada.Empresa?.Nome ?? string.Empty,
+                    CupomToken = compraCriada.CupomToken ?? string.Empty,
+                    ParcelasCompra = compraCriada.CompraParcelas.Select(cp =>
+                        new ParcelaDTO
+                        {
+                            NumeroParcela = cp.NumeroParcela,
+                            ValorParcela = cp.ValorParcela,
+                            Pago = cp.Pago,
+                            Status = cp.Status.ToString(),
+                            Datapagamento = cp.DataPagamento
+                        }).ToList()
+                };
                 return CreatedAtAction(nameof(BuscarCompra), new { id = compraCriada.IdCompra }, response);
             }
             catch (Exception ex)
@@ -84,6 +80,30 @@ namespace Ofiador.API.Controllers
                 });
             }
 
+        }
+
+        [AllowAnonymous]
+        [HttpGet("cupom/{token}")]
+        public IActionResult BuscarCupom(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return BadRequest(new { erro = "Token do cupom inválido" });
+            }
+
+            var compra = _context.Compras
+                .AsNoTracking()
+                .Include(c => c.Cliente)
+                .Include(c => c.Empresa)
+                .Include(c => c.Itens)
+                .FirstOrDefault(c => c.CupomToken == token);
+
+            if (compra == null)
+            {
+                return NotFound(new { erro = "Cupom não encontrado" });
+            }
+
+            return Ok(CompraCupomDTOs.FromCompra(compra));
         }
 
         [HttpGet]

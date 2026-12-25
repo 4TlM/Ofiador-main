@@ -28,7 +28,12 @@ Crie um arquivo `.env` na raiz do projeto com o conteúdo abaixo:
 
 ```env
 VITE_API_URL=http://localhost:3000/api
+VITE_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+`VITE_PUBLIC_APP_URL` é o endereço que aparecerá nos links e QR Codes dos cupons.
+Use um domínio ou endereço da rede acessível pelo celular. No Docker, configure
+essa variável no arquivo `.env` da raiz antes de reconstruir o frontend.
 
 4. **Execute o projeto**
 

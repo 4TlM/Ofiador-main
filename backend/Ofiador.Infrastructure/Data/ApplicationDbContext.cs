@@ -59,6 +59,14 @@ namespace Ofiador.Infrastructure.Data
                 .Property(c => c.ParcelasPagas)
                 .HasDefaultValue(0);
 
+            modelBuilder.Entity<Compra>()
+                .HasIndex(c => c.CupomToken)
+                .IsUnique();
+
+            modelBuilder.Entity<Compra>()
+                .Property(c => c.CupomToken)
+                .HasMaxLength(64);
+
             modelBuilder.Entity<Produto>()
                 .HasIndex(p => new { p.IdEmpresa, p.CodigoBarras })
                 .IsUnique();

@@ -45,6 +45,10 @@ namespace Ofiador.Application.DTOs
 
         public string MetodoPagamento { get; set; } = string.Empty;
 
+        public string? NomeNoCupom { get; set; }
+
+        public string? Atendente { get; set; }
+
         public int Parcelas { get; set; } = 1;
 
         public DateTime? DataPrimeiroVencimento { get; set; }
@@ -60,6 +64,8 @@ namespace Ofiador.Application.DTOs
     public class PdvVendaResponseDTOs
     {
         public int IdCompra { get; set; }
+
+        public string CupomToken { get; set; } = string.Empty;
 
         public string Cliente { get; set; } = string.Empty;
 

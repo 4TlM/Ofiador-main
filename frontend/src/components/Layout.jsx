@@ -21,6 +21,7 @@ import {
   Cog6ToothIcon,
   MoonIcon,
   SunIcon,
+  ArrowUpIcon,
 } from "@heroicons/react/24/outline";
 import {
   HomeIcon as HomeIconSolid,
@@ -162,13 +163,16 @@ const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [darkMode, setDarkMode] = useState(
     () => window.localStorage.getItem("ofiador-theme") === "dark"
   );
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
+      const scrollY = window.scrollY;
+      setScrolled(scrollY > 10);
+      setShowBackToTop(scrollY > 200);
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
@@ -428,6 +432,18 @@ const Layout = () => {
           </div>
         </div>
       </main>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Voltar ao início"
+          title="Voltar ao início"
+          className="fixed bottom-6 right-6 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-primary-800 text-white shadow-lg transition-all hover:bg-primary-900 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+        >
+          <ArrowUpIcon className="h-5 w-5" />
+        </button>
+      )}
 
       {/* Mobile Search Modal */}
       {searchOpen && (

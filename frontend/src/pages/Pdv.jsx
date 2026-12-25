@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from "../services/api";
 import toast from "react-hot-toast";
-import Select from "react-select";
 import {
   Barcode,
+  ChevronDown,
   CreditCard,
   Minus,
   Plus,
@@ -11,11 +11,17 @@ import {
 } from "lucide-react";
 import Button from "../components/ui/Button";
 import Card, { CardBody, CardHeader } from "../components/ui/Card";
+import Modal from "../components/ui/Modal";
+import { CupomModal } from "../components/Cupom";
 
 const Pdv = () => {
   const [clientes, setClientes] = useState([]);
   const [empresas, setEmpresas] = useState([]);
   const [cliente, setCliente] = useState(null);
+  const [nomeNoCupom, setNomeNoCupom] = useState("");
+  const [cupom, setCupom] = useState(null);
+  const [clienteModalOpen, setClienteModalOpen] = useState(false);
+  const [buscaCliente, setBuscaCliente] = useState("");
   const [semCadastro, setSemCadastro] = useState(false);
   const [empresaSemCadastro, setEmpresaSemCadastro] = useState("");
   const [produtos, setProdutos] = useState([]);
@@ -129,6 +135,7 @@ const Pdv = () => {
   const alterarTipoVenda = (vendaSemCadastro) => {
     setSemCadastro(vendaSemCadastro);
     setCliente(null);
+    setNomeNoCupom("");
     setCarrinho([]);
     setProdutos([]);
     setModoPagamento(vendaSemCadastro ? "agora" : "conta");
@@ -166,6 +173,7 @@ const Pdv = () => {
           idProduto: item.idProduto,
           quantidade: item.quantidade,
         })),
+        nomeNoCupom: nomeNoCupom.trim(),
         pagarAgora: modoPagamento === "agora",
         metodoPagamento: modoPagamento === "agora" ? metodoPagamento : "",
         parcelas: Number(parcelas),
@@ -176,10 +184,23 @@ const Pdv = () => {
         `Venda #${response.data.idCompra} registrada: ${formatCurrency(response.data.valorTotal)}`
       );
       setCarrinho([]);
+      try {
+        if (!response.data.cupomToken) {
+          throw new Error("A venda foi registrada sem o token do cupom.");
+        }
+        const cupomResponse = await api.get(
+          `/compras/cupom/${encodeURIComponent(response.data.cupomToken)}`
+        );
+        setCupom(cupomResponse.data);
+      } catch (cupomError) {
+        console.error("Erro ao carregar cupom da venda:", cupomError);
+        toast.error("Venda registrada, mas não foi possível carregar o cupom.");
+      }
       const atualizado = await api.get("/produtos", {
         params: { idEmpresa: empresaVendaId },
       });
       setProdutos(atualizado.data);
+      setNomeNoCupom("");
       if (!vendaSemCadastro) {
         setCliente(null);
         setModoPagamento("conta");
@@ -204,6 +225,20 @@ const Pdv = () => {
       .toLowerCase()
       .includes(buscaProduto.toLowerCase())
   );
+  const clientesFiltrados = clientes.filter((item) =>
+    `${item.nome || ""} ${item.cpf_Cnpj || ""}`
+      .toLowerCase()
+      .includes(buscaCliente.toLowerCase())
+  );
+
+  const selecionarCliente = (item) => {
+    setCliente(item);
+    setNomeNoCupom(item?.nome || "");
+    setClienteModalOpen(false);
+    setCarrinho([]);
+    setProdutos([]);
+    requestAnimationFrame(() => codigoRef.current?.focus());
+  };
 
   return (
     <div className="space-y-6">
@@ -265,31 +300,43 @@ const Pdv = () => {
             ) : (
               <>
                 <label className="input-label">Cliente *</label>
-                <Select
-                  options={clientes.map((item) => ({
-                    value: item.idCliente,
-                    label: `${item.nome} — ${item.cpf_Cnpj || ""}`,
-                    cliente: item,
-                  }))}
-                  value={
-                    cliente
-                      ? {
-                          value: cliente.idCliente,
-                          label: `${cliente.nome} — ${cliente.cpf_Cnpj || ""}`,
-                        }
-                      : null
-                  }
-                  onChange={(option) => {
-                    setCliente(option?.cliente || null);
-                    setCarrinho([]);
-                    setProdutos([]);
-                    requestAnimationFrame(() => codigoRef.current?.focus());
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBuscaCliente("");
+                    setClienteModalOpen(true);
                   }}
-                  placeholder="Pesquise e selecione o cliente"
-                  isClearable
-                />
+                  aria-haspopup="dialog"
+                  className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-800/20"
+                >
+                  {cliente ? (
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-medium text-gray-900">
+                        {cliente.nome}
+                      </span>
+                      <span className="block text-xs text-gray-500">
+                        {cliente.cpf_Cnpj || "Documento não informado"}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-sm text-gray-500">
+                      Pesquise e selecione o cliente
+                    </span>
+                  )}
+                  <ChevronDown className="h-5 w-5 flex-shrink-0 text-gray-400" />
+                </button>
               </>
             )}
+            <div className="mt-3">
+              <label className="input-label">Nome no cupom (opcional)</label>
+              <input
+                className="input"
+                value={nomeNoCupom}
+                onChange={(event) => setNomeNoCupom(event.target.value)}
+                maxLength={120}
+                placeholder="Nome que aparecerá no cupom"
+              />
+            </div>
           </div>
           <div>
             <label className="input-label">Código de barras</label>
@@ -448,6 +495,60 @@ const Pdv = () => {
           </div>
         </CardBody>
       </Card>
+
+      <Modal
+        isOpen={clienteModalOpen}
+        onClose={() => setClienteModalOpen(false)}
+        title="Selecionar cliente"
+        size="lg"
+      >
+        <div className="space-y-4">
+          <input
+            autoFocus
+            className="input"
+            value={buscaCliente}
+            onChange={(event) => setBuscaCliente(event.target.value)}
+            placeholder="Buscar por nome ou CPF/CNPJ"
+          />
+          <div className="max-h-[50vh] space-y-2 overflow-y-auto">
+            {clientesFiltrados.length > 0 ? (
+              clientesFiltrados.map((item) => (
+                <button
+                  type="button"
+                  key={item.idCliente}
+                  onClick={() => selecionarCliente(item)}
+                  className={`w-full rounded-lg border p-4 text-left transition-colors hover:border-primary-800 hover:bg-primary-800/5 ${
+                    cliente?.idCliente === item.idCliente
+                      ? "border-primary-800 bg-primary-800/5"
+                      : "border-gray-200"
+                  }`}
+                >
+                  <span className="block break-words font-semibold text-gray-900">
+                    {item.nome}
+                  </span>
+                  <span className="mt-1 block text-sm text-gray-500">
+                    {item.cpf_Cnpj || "Documento não informado"}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p className="py-8 text-center text-sm text-gray-500">
+                Nenhum cliente encontrado.
+              </p>
+            )}
+          </div>
+          {cliente && (
+            <button
+              type="button"
+              onClick={() => selecionarCliente(null)}
+              className="text-sm font-medium text-danger hover:underline"
+            >
+              Limpar cliente selecionado
+            </button>
+          )}
+        </div>
+      </Modal>
+      <CupomModal cupom={cupom} onClose={() => setCupom(null)} />
     </div>
   );
 };

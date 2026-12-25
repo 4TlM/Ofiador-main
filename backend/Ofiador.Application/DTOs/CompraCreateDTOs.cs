@@ -17,5 +17,7 @@ namespace Ofiador.Application.DTOs
         public int IdEmpresa { get; set; }
 
         public DateTime? DataPrimeiroVencimento { get; set; }
+
+        public string? NomeNoCupom { get; set; }
     }
 }

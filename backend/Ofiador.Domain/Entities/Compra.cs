@@ -14,6 +14,16 @@ namespace Ofiador.Domain.Entities
 
         public int ParcelasPagas { get; set; }
 
+        public string? CupomToken { get; set; }
+
+        public string? NomeNoCupom { get; set; }
+
+        public string? MetodoPagamento { get; set; }
+
+        public bool PagaNaCompra { get; set; }
+
+        public string? Atendente { get; set; }
+
         public int IdCliente { get; set; }
 
         public Cliente? Cliente {  get; set; }

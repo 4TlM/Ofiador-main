@@ -67,6 +67,60 @@ namespace Ofiador.Test.UnitTests.Controllers
             Assert.IsType<CreatedAtActionResult>(result);
         }
 
+        [Fact]
+        public void BuscarCupom_DeveRetornarDadosDaVendaPeloToken()
+        {
+            var empresa = new Empresa
+            {
+                IdEmpresa = 1,
+                Nome = "Oficina de teste",
+                Cnpj = "12345678000199"
+            };
+            var cliente = new Cliente
+            {
+                IdCliente = 1,
+                Nome = "Cliente de teste",
+                Cpf_Cnpj = "12345678901",
+                IdEmpresa = empresa.IdEmpresa
+            };
+            _context.Compras.Add(new Compra
+            {
+                IdCompra = 10,
+                IdEmpresa = empresa.IdEmpresa,
+                IdCliente = cliente.IdCliente,
+                Empresa = empresa,
+                Cliente = cliente,
+                Valor_Total = 25m,
+                Data_Compra = DateTime.UtcNow,
+                Parcelas = 1,
+                CupomToken = "token-do-cupom",
+                NomeNoCupom = "Nome para o cupom",
+                PagaNaCompra = true,
+                MetodoPagamento = "PIX",
+                Itens =
+                {
+                    new CompraItem
+                    {
+                        NomeProduto = "Produto de teste",
+                        Quantidade = 1,
+                        PrecoUnitario = 25m
+                    }
+                }
+            });
+            _context.SaveChanges();
+
+            var result = Assert.IsType<OkObjectResult>(
+                _controller.BuscarCupom("token-do-cupom"));
+            var cupom = Assert.IsType<CompraCupomDTOs>(result.Value);
+
+            Assert.Equal(10, cupom.IdCompra);
+            Assert.Equal("Nome para o cupom", cupom.NomeNoCupom);
+            Assert.Equal("PIX", cupom.MetodoPagamento);
+            Assert.Equal("Produto de teste", Assert.Single(cupom.Itens).Descricao);
+            Assert.Equal(25m, cupom.Entrada);
+            Assert.Equal(0m, cupom.Restante);
+        }
+
         //Cliente não encontrado
         [Fact]
         public void CriarCompra_DeveRetornarBadRequest_QuandoClienteNaoExiste()

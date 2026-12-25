@@ -24,6 +24,7 @@ namespace Ofiador.API.Controllers
         {
             try
             {
+                dto.Atendente = ControllerContext.HttpContext?.User.Identity?.Name;
                 var venda = _pdvService.RegistrarVenda(dto);
                 return Created($"/api/compras/{venda.IdCompra}", venda);
             }

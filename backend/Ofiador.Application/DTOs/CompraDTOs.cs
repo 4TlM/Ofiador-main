@@ -18,6 +18,11 @@ public class CompraDTOs
     public List<CompraItemDTOs> Itens { get; set; } = new();
     }
 
+public class CompraCriadaDTOs : CompraDTOs
+{
+    public string CupomToken { get; set; } = string.Empty;
+}
+
 public class CompraItemDTOs
 {
     public string NomeProduto { get; set; } = string.Empty;

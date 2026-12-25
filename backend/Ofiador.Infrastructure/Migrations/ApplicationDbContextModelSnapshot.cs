@@ -76,6 +76,13 @@ namespace Ofiador.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdCompra"));
 
+                    b.Property<string>("Atendente")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CupomToken")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTime?>("DataPrimeiroVencimento")
                         .HasColumnType("timestamp with time zone");
 
@@ -87,6 +94,15 @@ namespace Ofiador.Infrastructure.Migrations
 
                     b.Property<int>("IdEmpresa")
                         .HasColumnType("integer");
+
+                    b.Property<string>("MetodoPagamento")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NomeNoCupom")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("PagaNaCompra")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Parcelas")
                         .HasColumnType("integer");
@@ -100,6 +116,9 @@ namespace Ofiador.Infrastructure.Migrations
                         .HasColumnType("numeric");
 
                     b.HasKey("IdCompra");
+
+                    b.HasIndex("CupomToken")
+                        .IsUnique();
 
                     b.HasIndex("IdCliente");
 

@@ -156,6 +156,16 @@ namespace Ofiador.Application.Services
                 Valor_Total = valorTotal,
                 Data_Compra = dataCompra,
                 Parcelas = dto.PagarAgora ? 1 : dto.Parcelas,
+                NomeNoCupom = string.IsNullOrWhiteSpace(dto.NomeNoCupom)
+                    ? cliente.Nome
+                    : dto.NomeNoCupom.Trim(),
+                Atendente = string.IsNullOrWhiteSpace(dto.Atendente)
+                    ? "ADMIN"
+                    : dto.Atendente.Trim(),
+                PagaNaCompra = dto.PagarAgora,
+                MetodoPagamento = dto.PagarAgora
+                    ? dto.MetodoPagamento.Trim()
+                    : null,
                 DataPrimeiroVencimento = dto.PagarAgora
                     ? dataCompra
                     : primeiroVencimento
@@ -207,6 +217,7 @@ namespace Ofiador.Application.Services
             return new PdvVendaResponseDTOs
             {
                 IdCompra = compra.IdCompra,
+                CupomToken = compra.CupomToken ?? string.Empty,
                 Cliente = cliente.Nome,
                 ValorTotal = valorTotal,
                 Status = dto.PagarAgora ? "PAGO" : "PENDENTE",

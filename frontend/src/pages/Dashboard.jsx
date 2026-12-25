@@ -16,6 +16,7 @@ import { useAuth } from "../contexts/AuthContext";
 import {
   CurrencyDollarIcon,
   CreditCardIcon,
+  BanknotesIcon,
   ClockIcon,
   UserGroupIcon,
   ArrowPathIcon,
@@ -127,6 +128,8 @@ const Dashboard = () => {
     totalReceber: 0,
     totalReceberTrend: 0,
 
+    recebidoDia: 0,
+
     recebidoMes: 0,
     recebidoMesTrend: 0,
 
@@ -160,6 +163,8 @@ const Dashboard = () => {
       setStats({
         totalReceber: data.totalReceber,
         totalReceberTrend: data.totalReceberTrend,
+
+        recebidoDia: data.recebidoDia,
 
         recebidoMes: data.recebidoMes,
         recebidoMesTrend: data.recebidoMesTrend,
@@ -366,13 +371,20 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
         <StatCard
           title="Total a Receber"
           value={formatCurrency(stats.totalReceber)}
           icon={CurrencyDollarIcon}
           colorType="primary"
           trend={stats.totalReceberTrend}
+          isLoading={loading}
+        />
+        <StatCard
+          title="Recebido do Dia"
+          value={formatCurrency(stats.recebidoDia)}
+          icon={BanknotesIcon}
+          colorType="success"
           isLoading={loading}
         />
         <StatCard

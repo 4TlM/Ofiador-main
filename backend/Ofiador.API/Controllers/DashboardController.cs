@@ -23,6 +23,8 @@ namespace Ofiador.API.Controllers
             {
                 _faturaService.AtualizarFaturasVencidas();
                 var agora = DateTime.UtcNow;
+                var inicioDia = agora.Date;
+                var fimDia = inicioDia.AddDays(1);
 
                 // DATAS
                 var inicioMes = new DateTime(
@@ -39,6 +41,13 @@ namespace Ofiador.API.Controllers
 
                 var inicioMesAnterior = inicioMes.AddMonths(-1);
                 var fimMesAnterior = inicioMes;
+
+                // RECEBIDO NO DIA
+                var recebidoDia = _context.Pagamentos
+                    .Where(p =>
+                        p.Data_Pagamento >= inicioDia &&
+                        p.Data_Pagamento < fimDia)
+                    .Sum(p => (decimal?)p.ValorPago) ?? 0;
 
                 // TOTAL A RECEBER
                 var totalReceber = _context.Faturas
@@ -211,6 +220,8 @@ namespace Ofiador.API.Controllers
                 {
                     totalReceber,
                     totalReceberTrend,
+
+                    recebidoDia,
 
                     recebidoMes,
                     recebidoMesTrend,

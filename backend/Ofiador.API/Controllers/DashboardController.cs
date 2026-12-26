@@ -52,13 +52,15 @@ namespace Ofiador.API.Controllers
                 // TOTAL A RECEBER
                 var totalReceber = _context.Faturas
                     .Where(f => f.Status != null && f.Status.ToUpper() != "PAGO")
-                    .Sum(f => (decimal?)f.Total) ?? 0;
+                    .Sum(f => (decimal?)(f.Total -
+                        (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) ?? 0;
 
                 var totalReceberAnterior = _context.Faturas
                     .Where(f =>
                         f.Status != null && f.Status.ToUpper() != "PAGO" &&
                         f.Vencimento < inicioMes)
-                    .Sum(f => (decimal?)f.Total) ?? 0;
+                    .Sum(f => (decimal?)(f.Total -
+                        (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) ?? 0;
 
                 decimal totalReceberTrend = 0;
 
@@ -96,14 +98,16 @@ namespace Ofiador.API.Controllers
                     .Where(f =>
                         f.Status != null && f.Status.ToUpper() != "PAGO" &&
                         f.Vencimento < agora)
-                    .Sum(f => (decimal?)f.Total) ?? 0;
+                    .Sum(f => (decimal?)(f.Total -
+                        (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) ?? 0;
 
                 var atrasadasAnterior = _context.Faturas
                     .Where(f =>
                         f.Status != null && f.Status.ToUpper() != "PAGO" &&
                         f.Vencimento >= inicioMesAnterior &&
                         f.Vencimento < inicioMes)
-                    .Sum(f => (decimal?)f.Total) ?? 0;
+                    .Sum(f => (decimal?)(f.Total -
+                        (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) ?? 0;
 
                 decimal atrasadasTrend = 0;
 
@@ -122,7 +126,8 @@ namespace Ofiador.API.Controllers
                         .Where(f =>
                             f.IdCliente == c.IdCliente &&
                             f.Status != null && f.Status.ToUpper() != "PAGO")
-                        .Sum(f => (decimal?)f.Total) >= c.Limite);
+                        .Sum(f => (decimal?)(f.Total -
+                            (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) >= c.Limite);
 
                 var clientesNoLimiteAnterior = _context.Clientes
                     .Count(c =>
@@ -133,7 +138,8 @@ namespace Ofiador.API.Controllers
                             f.Status != null &&
                             f.Status.ToUpper() != "PAGO" &&
                             f.DataGeracao < inicioMes)
-                        .Sum(f => (decimal?)f.Total) >= c.Limite);
+                        .Sum(f => (decimal?)(f.Total -
+                            (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) >= c.Limite);
 
                 decimal clientesLimiteTrend = 0;
 
@@ -146,6 +152,7 @@ namespace Ofiador.API.Controllers
 
                 // ÚLTIMAS COMPRAS
                 var ultimasCompras = _context.Compras
+                    .Where(c => !c.Cancelada)
                     .Include(c => c.Cliente)
                     .OrderByDescending(c => c.Data_Compra)
                     .Take(5)
@@ -171,7 +178,8 @@ namespace Ofiador.API.Controllers
                             .Where(f =>
                                 f.IdCliente == c.IdCliente &&
                                 f.Status != null && f.Status.ToUpper() != "PAGO")
-                            .Sum(f => (decimal?)f.Total) ?? 0
+                            .Sum(f => (decimal?)(f.Total -
+                                (f.Pagamentos.Sum(p => (decimal?)p.ValorPago) ?? 0m))) ?? 0
                     })
                     .OrderByDescending(c => c.divida)
                     .Take(5)
@@ -202,6 +210,7 @@ namespace Ofiador.API.Controllers
 
                     var vendas = _context.Compras
                         .Where(c =>
+                            !c.Cancelada &&
                             c.Data_Compra >= inicio &&
                             c.Data_Compra < fim)
                         .Sum(c => (decimal?)c.Valor_Total) ?? 0;

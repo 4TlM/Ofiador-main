@@ -29,10 +29,12 @@ const Pdv = () => {
   const [codigoBarras, setCodigoBarras] = useState("");
   const [modoPagamento, setModoPagamento] = useState("conta");
   const [metodoPagamento, setMetodoPagamento] = useState("dinheiro");
+  const [valorRecebido, setValorRecebido] = useState("");
   const [parcelas, setParcelas] = useState("1");
   const [dataPrimeiroVencimento, setDataPrimeiroVencimento] = useState("");
   const [buscaProduto, setBuscaProduto] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [salvandoCupom, setSalvandoCupom] = useState(false);
   const codigoRef = useRef(null);
   const idEmpresaAtiva = semCadastro
     ? empresaSemCadastro
@@ -68,6 +70,10 @@ const Pdv = () => {
     () => carrinho.reduce((sum, item) => sum + item.preco * item.quantidade, 0),
     [carrinho]
   );
+  const troco =
+    metodoPagamento === "dinheiro" && valorRecebido
+      ? Math.max(0, Number(valorRecebido) - total)
+      : 0;
 
   const formatCurrency = (value) =>
     new Intl.NumberFormat("pt-BR", {
@@ -132,6 +138,21 @@ const Pdv = () => {
     );
   };
 
+  const definirQuantidade = (idProduto, quantidadeInformada) => {
+    const quantidade = Number(quantidadeInformada);
+    setCarrinho((atual) =>
+      atual.map((item) => {
+        if (item.idProduto !== idProduto) return item;
+        if (!Number.isInteger(quantidade) || quantidade < 1) return item;
+        if (quantidade > item.estoque) {
+          toast.error(`Estoque disponível: ${item.estoque}`);
+          return item;
+        }
+        return { ...item, quantidade };
+      })
+    );
+  };
+
   const alterarTipoVenda = (vendaSemCadastro) => {
     setSemCadastro(vendaSemCadastro);
     setCliente(null);
@@ -160,6 +181,14 @@ const Pdv = () => {
     }
     if (carrinho.length === 0) {
       toast.error("Adicione pelo menos um produto");
+      return;
+    }
+    if (
+      modoPagamento === "agora" &&
+      metodoPagamento === "dinheiro" &&
+      (!valorRecebido || Number(valorRecebido) < total)
+    ) {
+      toast.error("Informe o valor recebido, igual ou maior que o total da venda");
       return;
     }
 
@@ -201,6 +230,7 @@ const Pdv = () => {
       });
       setProdutos(atualizado.data);
       setNomeNoCupom("");
+      setValorRecebido("");
       if (!vendaSemCadastro) {
         setCliente(null);
         setModoPagamento("conta");
@@ -217,6 +247,112 @@ const Pdv = () => {
       }
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const prepararEdicaoCupom = async () => {
+    if (!cupom || cupom.cancelada) return false;
+    try {
+      const response = await api.get("/produtos", {
+        params: { idEmpresa: cupom.idEmpresa },
+      });
+      setProdutos(response.data);
+      return true;
+    } catch (error) {
+      console.error("Erro ao carregar produtos para editar a venda:", error);
+      toast.error("Não foi possível carregar os produtos para edição");
+      return false;
+    }
+  };
+
+  const salvarEdicaoCupom = async (dados) => {
+    if (!cupom) return;
+    setSalvandoCupom(true);
+    try {
+      await api.put(`/pdv/vendas/${cupom.idCompra}`, dados);
+      const itensAtualizados = dados.itens.map((item) => {
+        const produto = produtos.find(
+          (disponivel) => disponivel.idProduto === item.idProduto
+        );
+        const itemAnterior = cupom.itens.find(
+          (anterior) => anterior.idProduto === item.idProduto
+        );
+        return {
+          idProduto: item.idProduto,
+          descricao: produto?.nome || itemAnterior?.descricao || "",
+          quantidade: item.quantidade,
+          valorUnitario: item.precoUnitario,
+          total: item.quantidade * item.precoUnitario,
+        };
+      });
+      const valorTotal = itensAtualizados.reduce(
+        (totalAtual, item) => totalAtual + item.total,
+        0
+      );
+      setCupom({
+        ...cupom,
+        nomeNoCupom: dados.nomeNoCupom?.trim() || cupom.cliente,
+        valorTotal,
+        entrada: cupom.pagaNaCompra ? valorTotal : 0,
+        restante: cupom.pagaNaCompra ? 0 : valorTotal,
+        itens: itensAtualizados,
+      });
+      toast.success("Venda atualizada com sucesso");
+      try {
+        const response = await api.get(
+          `/compras/cupom/${encodeURIComponent(cupom.cupomToken)}`
+        );
+        setCupom(response.data);
+      } catch (error) {
+        console.error("Erro ao atualizar os dados do cupom:", error);
+        toast.error("Venda atualizada, mas não foi possível recarregar o cupom");
+      }
+      try {
+        const produtosAtualizados = await api.get("/produtos", {
+          params: { idEmpresa: cupom.idEmpresa },
+        });
+        setProdutos(produtosAtualizados.data);
+      } catch (error) {
+        console.error("Erro ao atualizar o estoque do catálogo:", error);
+        toast.error("Venda atualizada, mas não foi possível atualizar o catálogo");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.erro || "Erro ao atualizar a venda");
+      throw error;
+    } finally {
+      setSalvandoCupom(false);
+    }
+  };
+
+  const cancelarVendaCupom = async () => {
+    if (!cupom) return;
+    setSalvandoCupom(true);
+    try {
+      await api.post(`/pdv/vendas/${cupom.idCompra}/cancelamento`);
+      setCupom({ ...cupom, cancelada: true });
+      toast.success("Venda cancelada e estoque reposto");
+      try {
+        const response = await api.get(
+          `/compras/cupom/${encodeURIComponent(cupom.cupomToken)}`
+        );
+        setCupom(response.data);
+      } catch (error) {
+        console.error("Erro ao atualizar o cupom cancelado:", error);
+        toast.error("Venda cancelada, mas não foi possível recarregar o cupom");
+      }
+      try {
+        const atualizado = await api.get("/produtos", {
+          params: { idEmpresa: cupom.idEmpresa },
+        });
+        setProdutos(atualizado.data);
+      } catch (error) {
+        console.error("Erro ao atualizar o estoque do catálogo:", error);
+        toast.error("Venda cancelada, mas não foi possível atualizar o catálogo");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.erro || "Erro ao cancelar a venda");
+    } finally {
+      setSalvandoCupom(false);
     }
   };
 
@@ -420,7 +556,17 @@ const Pdv = () => {
                       <button type="button" aria-label="Diminuir quantidade" onClick={() => alterarQuantidade(item.idProduto, -1)} className="rounded border p-1">
                         <Minus size={16} />
                       </button>
-                      <span className="w-6 text-center">{item.quantidade}</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max={item.estoque}
+                        aria-label={`Quantidade de ${item.nome}`}
+                        value={item.quantidade}
+                        onChange={(event) =>
+                          definirQuantidade(item.idProduto, event.target.value)
+                        }
+                        className="w-16 rounded border px-2 py-1 text-center"
+                      />
                       <button type="button" aria-label="Aumentar quantidade" onClick={() => alterarQuantidade(item.idProduto, 1)} className="rounded border p-1">
                         <Plus size={16} />
                       </button>
@@ -471,15 +617,36 @@ const Pdv = () => {
               </div>
             </div>
           ) : (
-            <div className="max-w-sm">
-              <label className="input-label">Forma de pagamento</label>
-              <select className="input" value={metodoPagamento} onChange={(event) => setMetodoPagamento(event.target.value)}>
-                <option value="dinheiro">Dinheiro</option>
-                <option value="pix">PIX</option>
-                <option value="cartao_credito">Cartão de crédito</option>
-                <option value="cartao_debito">Cartão de débito</option>
-                <option value="transferencia">Transferência</option>
-              </select>
+            <div className="grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="input-label">Forma de pagamento</label>
+                <select className="input" value={metodoPagamento} onChange={(event) => setMetodoPagamento(event.target.value)}>
+                  <option value="dinheiro">Dinheiro</option>
+                  <option value="pix">PIX</option>
+                  <option value="cartao_credito">Cartão de crédito</option>
+                  <option value="cartao_debito">Cartão de débito</option>
+                  <option value="transferencia">Transferência</option>
+                </select>
+              </div>
+              {metodoPagamento === "dinheiro" && (
+                <div>
+                  <label className="input-label">Valor recebido</label>
+                  <input
+                    className="input"
+                    type="number"
+                    min={total}
+                    step="0.01"
+                    value={valorRecebido}
+                    onChange={(event) => setValorRecebido(event.target.value)}
+                    placeholder={total.toFixed(2)}
+                  />
+                  <p className="mt-1 text-sm font-semibold text-success">
+                    {Number(valorRecebido) < total
+                      ? `Falta: ${formatCurrency(total - Number(valorRecebido))}`
+                      : `Troco: ${formatCurrency(troco)}`}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -548,7 +715,16 @@ const Pdv = () => {
           )}
         </div>
       </Modal>
-      <CupomModal cupom={cupom} onClose={() => setCupom(null)} />
+      <CupomModal
+        cupom={cupom}
+        products={produtos}
+        editable
+        isSaving={salvandoCupom}
+        onEditStart={prepararEdicaoCupom}
+        onSave={salvarEdicaoCupom}
+        onCancelSale={cancelarVendaCupom}
+        onClose={() => setCupom(null)}
+      />
     </div>
   );
 };

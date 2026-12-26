@@ -16,8 +16,13 @@ namespace Ofiador.Application.Services
             _repository = repository;
         }
         //Telefone Valido
-        public bool TelefoneValido(string telefone)
+        public bool TelefoneValido(string? telefone)
         {
+            if (string.IsNullOrWhiteSpace(telefone))
+            {
+                return false;
+            }
+
             //Remover oque não for numero
             telefone = Regex.Replace(telefone, @"[^\d]", "");
 
@@ -37,8 +42,11 @@ namespace Ofiador.Application.Services
             return true;
         }
         //Cnjpj Valido
-        public bool CnpjValido(string cnpj)
+        public bool CnpjValido(string? cnpj)
         {
+        if (string.IsNullOrWhiteSpace(cnpj))
+            return false;
+
         cnpj = Regex.Replace(cnpj,@"[^\d]","");
 
         if(cnpj.Length != 14)
@@ -80,8 +88,11 @@ namespace Ofiador.Application.Services
         }
 
         //validar CPF
-        public bool CpfValido(string cpf)
+        public bool CpfValido(string? cpf)
         {
+            if (string.IsNullOrWhiteSpace(cpf))
+                return false;
+
             cpf= Regex.Replace(cpf,@"[^\d]","");
 
             if(cpf.Length != 11)
@@ -129,15 +140,21 @@ namespace Ofiador.Application.Services
 
         }
         //Email
-        public bool EmailValido(string email)
+        public bool EmailValido(string? email)
         {
+            if (string.IsNullOrWhiteSpace(email))
+                return false;
+
             email = email.Trim();
             var regex = new Regex( @"^[a-zA-Z0-9._%+-]+@(gmail|hotmail|outlook|yahoo)\.(com|com\.br|net)$",RegexOptions.IgnoreCase);
             return regex.IsMatch(email);
         }
         //Validar Documento
-        public bool DocumentoValido(string documento)
+        public bool DocumentoValido(string? documento)
         {
+            if (string.IsNullOrWhiteSpace(documento))
+                return false;
+
             documento = Regex.Replace(documento,@"[^\d]","");
 
             if(documento.Length == 11)
@@ -153,54 +170,43 @@ namespace Ofiador.Application.Services
             return false;
         }
         //Documento Existe
-        public bool DocumentoExiste(string documento)
+        public bool DocumentoExiste(string? documento)
         {
-            return _repository.DocumentoExiste(documento);
+            return !string.IsNullOrWhiteSpace(documento) &&
+                _repository.DocumentoExiste(documento);
         }
 
         //Email Existe
-         public bool EmailExiste(string email)
+        public bool EmailExiste(string? email)
         {
-            return _repository.EmailExiste(email);
+           return !string.IsNullOrWhiteSpace(email) &&
+               _repository.EmailExiste(email);
         }
 
         //Criar Cliente
         public(bool sucesso, string mensagem)CriarCliente(Cliente cliente){
-            cliente.Email = cliente.Email?.Trim().ToLower();
-
-            cliente.Cpf_Cnpj = Regex.Replace(cliente.Cpf_Cnpj, @"[^\d]","");
+            cliente.Email = NormalizeOptional(cliente.Email)?.ToLowerInvariant();
+            cliente.Cpf_Cnpj = NormalizeDocumento(cliente.Cpf_Cnpj);
+            cliente.Telefone = NormalizeOptional(cliente.Telefone);
+            cliente.Endereco = NormalizeOptional(cliente.Endereco);
 
              if (string.IsNullOrWhiteSpace(cliente.Nome))
             {
                 return (false, "Nome é obrigatório");
             }
 
-            if (string.IsNullOrWhiteSpace(cliente.Cpf_Cnpj))
+            if (cliente.Cpf_Cnpj != null &&
+                !DocumentoValido(cliente.Cpf_Cnpj))
             {
-                return (false, "CPF/CNPJ é obrigatório");
+                return (false, "CPF/CNPJ inválido");
             }
 
-            if (string.IsNullOrWhiteSpace(cliente.Email))
+            if (DocumentoExiste(cliente.Cpf_Cnpj))
             {
-                return (false, "Email é obrigatório");
+                return (false,"Já existe cliente com esse CPF/CNPJ");
             }
 
-            if (string.IsNullOrWhiteSpace(cliente.Telefone))
-            {
-                return (false, "Telefone é obrigatório");
-            }
-
-            if (!TelefoneValido(cliente.Telefone)) 
-            {
-                return (false, "Telefone inválido");
-            }
-
-             if (DocumentoExiste(cliente.Cpf_Cnpj))
-            {
-                return (false,"Já existe cliente com esse CPF");
-            }
-
-            if (!EmailValido(cliente.Email))
+            if (cliente.Email != null && !EmailValido(cliente.Email))
             {
                 return (false,"Email inválido");
             }
@@ -210,19 +216,14 @@ namespace Ofiador.Application.Services
                 return(false,"Email já cadastrado");
             }
 
-            if (!DocumentoValido(cliente.Cpf_Cnpj))
+            if (cliente.Telefone != null && !TelefoneValido(cliente.Telefone))
             {
-                return (false,"CPF/CNPJ inválido");
+                return (false, "Telefone inválido");
             }
             
-            if(cliente.Limite <= 0)
+            if(cliente.Limite < 0)
             {
-                return(false,"Limite é obrigatório");
-            }
-
-            if(cliente.Endereco == null)
-            {
-                return(false,"Endereço é obrigatório");
+                return(false,"Limite não pode ser negativo");
             }
             
 
@@ -245,13 +246,20 @@ namespace Ofiador.Application.Services
                 return(false,"Cliente não encontrado");
             }
 
-            clienteAtualizado.Email=clienteAtualizado.Email?.Trim().ToLower();
+            clienteAtualizado.Email = NormalizeOptional(clienteAtualizado.Email)?.ToLowerInvariant();
+            clienteAtualizado.Cpf_Cnpj = NormalizeDocumento(clienteAtualizado.Cpf_Cnpj);
+            clienteAtualizado.Telefone = NormalizeOptional(clienteAtualizado.Telefone);
+            clienteAtualizado.Endereco = NormalizeOptional(clienteAtualizado.Endereco);
 
-            clienteAtualizado.Cpf_Cnpj= Regex.Replace(clienteAtualizado.Cpf_Cnpj, @"[^\d]","");
+            if (string.IsNullOrWhiteSpace(clienteAtualizado.Nome))
+            {
+                return (false, "Nome é obrigatório");
+            }
 
             //documento duplicado
 
-            var documentoExiste = _repository.DocumentoAtualizadoExiste(clienteAtualizado.Cpf_Cnpj, id);
+            var documentoExiste = clienteAtualizado.Cpf_Cnpj != null &&
+                _repository.DocumentoAtualizadoExiste(clienteAtualizado.Cpf_Cnpj, id);
 
             if (documentoExiste)
             {
@@ -260,36 +268,35 @@ namespace Ofiador.Application.Services
 
             //Email duplicado
 
-            var EmailExiste = _repository.EmailAtualizadoExiste(clienteAtualizado.Email, id);
+            var EmailExiste = clienteAtualizado.Email != null &&
+                _repository.EmailAtualizadoExiste(clienteAtualizado.Email, id);
 
             if (EmailExiste)
             {
                 return(false,"Email já cadastradoo");
             }
-            //Limite não nulo
-            if(clienteAtualizado.Limite <= 0)
+            if(clienteAtualizado.Limite < 0)
             {
-                return(false,"Limite de crédito é Obrigatório");
+                return(false,"Limite não pode ser negativo");
             }
-            //Endereço obrigatório
-            if(clienteAtualizado.Endereco == null)
-            {
-                return(false,"O Endereco é obrigatório");
-            }
-            //validar Documento
-            if (!DocumentoValido(clienteAtualizado.Cpf_Cnpj))
+            if (clienteAtualizado.Cpf_Cnpj != null &&
+                !DocumentoValido(clienteAtualizado.Cpf_Cnpj))
             {
                 return(false,"CPF/CNPJ Invalido");
             }
-            //validar telefone
-            if (!TelefoneValido(clienteAtualizado.Telefone))
+            if (clienteAtualizado.Telefone != null &&
+                !TelefoneValido(clienteAtualizado.Telefone))
             {
                 return (false, "Telefone invalida");
             }
-            //validar Email
-            if (!EmailValido(clienteAtualizado.Email))
+            if (clienteAtualizado.Email != null &&
+                !EmailValido(clienteAtualizado.Email))
             {
                 return(false,"Email invalido");
+            }
+            if (!_repository.EmpresaExiste(clienteAtualizado.IdEmpresa))
+            {
+                return (false, "Empresa não encontrada");
             }
 
             //atualizar dados
@@ -299,11 +306,23 @@ namespace Ofiador.Application.Services
 
             cliente.Limite= clienteAtualizado.Limite;
             cliente.Telefone=clienteAtualizado.Telefone;
+            cliente.Endereco=clienteAtualizado.Endereco;
             cliente.IdEmpresa=clienteAtualizado.IdEmpresa;
 
             _repository.Atualizar();
 
             return(true,"Cliente atualizadocom Sucesso");
+        }
+
+        private static string? NormalizeOptional(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        private static string? NormalizeDocumento(string? documento)
+        {
+            var normalized = NormalizeOptional(documento);
+            return normalized == null
+                ? null
+                : Regex.Replace(normalized, @"[^\d]", "");
         }
 
         public(bool sucesso, string mensagem)ExcluirCLiente(int id)

@@ -10,6 +10,8 @@ namespace Ofiador.Domain.Entities
 
     public int IdFatura {get; set;}
 
+    public int? IdCompra { get; set; }
+
      public string MetodoPagamento { get; set; }  = string.Empty;
 
         [JsonIgnore]

@@ -16,13 +16,16 @@ namespace Ofiador.Application.Services
         }
 
         private static ContaReceberRelatorioDto MapFaturas(
-            IGrouping<(int IdCliente, string Nome, string Cpf, int EmpresaId, string Empresa), Fatura> g,
+            IGrouping<(int IdCliente, string Nome, string? Cpf, int EmpresaId, string Empresa), Fatura> g,
             bool isPaga)
         {
             var parcelas = g.SelectMany(f => f.CompraParcelas).ToList();
             var total = parcelas.Sum(p => p.ValorParcela);
-            var pago = parcelas.Where(p => p.Pago).Sum(p => p.ValorParcela);
-            var restante = total - pago;
+            var pago = g.Sum(f =>
+                f.Pagamentos.Any()
+                    ? f.Pagamentos.Sum(p => p.ValorPago)
+                    : f.CompraParcelas.Where(p => p.Pago).Sum(p => p.ValorParcela));
+            var restante = Math.Max(0m, total - pago);
 
             var hoje = DateTime.UtcNow.Date;
             var proximaParcelaVencimento = parcelas

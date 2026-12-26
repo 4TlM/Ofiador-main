@@ -13,6 +13,8 @@ public class CompraDTOs
 
     public string Empresa { get; set; }= string.Empty;
 
+    public bool Cancelada { get; set; }
+
     public List<ParcelaDTO> ParcelasCompra { get; set; }= new();
 
     public List<CompraItemDTOs> Itens { get; set; } = new();
@@ -25,6 +27,8 @@ public class CompraCriadaDTOs : CompraDTOs
 
 public class CompraItemDTOs
 {
+    public int IdProduto { get; set; }
+
     public string NomeProduto { get; set; } = string.Empty;
 
     public string CodigoBarras { get; set; } = string.Empty;

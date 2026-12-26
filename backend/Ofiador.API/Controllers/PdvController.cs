@@ -33,5 +33,35 @@ namespace Ofiador.API.Controllers
                 return BadRequest(new { erro = ex.Message });
             }
         }
+
+        [HttpPut("vendas/{idCompra:int}")]
+        public IActionResult AtualizarVenda(
+            int idCompra,
+            [FromBody] PdvVendaAtualizarDTOs dto)
+        {
+            try
+            {
+                _pdvService.AtualizarVenda(idCompra, dto);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { erro = ex.Message });
+            }
+        }
+
+        [HttpPost("vendas/{idCompra:int}/cancelamento")]
+        public IActionResult CancelarVenda(int idCompra)
+        {
+            try
+            {
+                _pdvService.CancelarVenda(idCompra);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { erro = ex.Message });
+            }
+        }
     }
 }

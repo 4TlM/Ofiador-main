@@ -9,7 +9,7 @@ namespace Ofiador.Domain.Entities
 
         public string Nome { get; set; }= string.Empty;
 
-        public string Cpf_Cnpj { get; set; } = string.Empty;
+        public string? Cpf_Cnpj { get; set; }
 
         public string? Telefone { get; set; }
 

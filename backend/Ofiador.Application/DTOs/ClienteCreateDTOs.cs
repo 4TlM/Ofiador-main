@@ -8,13 +8,13 @@ namespace Ofiador.Application.DTOs
     {
         public string Nome { get; set; } = string.Empty;
 
-        public string Cpf_Cnpj { get; set; } = string.Empty;
+        public string? Cpf_Cnpj { get; set; }
 
-        public string Telefone { get; set; } = string.Empty;
+        public string? Telefone { get; set; }
 
-        public string Email { get; set; } = string.Empty;
+        public string? Email { get; set; }
 
-        public string Endereco { get; set; } = string.Empty;
+        public string? Endereco { get; set; }
 
         public decimal Limite { get; set; }
 

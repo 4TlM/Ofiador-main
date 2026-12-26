@@ -205,6 +205,12 @@ const DetalhesFaturaModal = ({ fatura, isOpen, onClose, onStatusUpdate }) => {
   if (!isOpen) return null;
 
   const isPaga = faturaAtualizada?.status?.toLowerCase() === "pago";
+  const saldoDevedorAtual = Number(
+    faturaAtualizada?.saldoDevedor ??
+      Math.max(0, (faturaAtualizada?.total || 0) - (faturaAtualizada?.totalPago || 0))
+  );
+  const pagamentoParcial =
+    Number(valorPagamento) > 0 && Number(valorPagamento) < saldoDevedorAtual;
 
   return (
     <Modal
@@ -220,7 +226,9 @@ const DetalhesFaturaModal = ({ fatura, isOpen, onClose, onStatusUpdate }) => {
             icon={CreditCardIcon}
             variant="success"
           >
-            Registrar pagamento
+            {pagamentoParcial
+              ? "Registrar pagamento parcial"
+              : "Quitar fatura"}
           </Button>
         )
       }
@@ -312,6 +320,9 @@ const DetalhesFaturaModal = ({ fatura, isOpen, onClose, onStatusUpdate }) => {
                   onChange={(event) => setValorPagamento(event.target.value)}
                   className="input mt-1"
                 />
+                <p className="mt-1 text-xs text-gray-500">
+                  Digite um valor menor que o saldo para pagar parcialmente.
+                </p>
               </div>
             )}
           </div>

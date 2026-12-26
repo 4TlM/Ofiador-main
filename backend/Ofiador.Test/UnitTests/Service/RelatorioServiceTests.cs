@@ -59,6 +59,42 @@ namespace Ofiador.Test.UnitTests.Service
             Assert.Equal(200, resultado[0].Restante);
         }
 
+        [Fact]
+        public async Task GetContasReceber_DeveConsiderarPagamentoParcialDaFatura()
+        {
+            var cliente = new Cliente
+            {
+                IdCliente = 1,
+                Nome = "Pedro"
+            };
+
+            var fatura = new Fatura
+            {
+                IdCliente = 1,
+                Cliente = cliente,
+                CompraParcelas =
+                [
+                    new CompraParcela
+                    {
+                        ValorParcela = 100,
+                        Pago = false
+                    }
+                ],
+                Pagamentos =
+                [
+                    new Pagamento { ValorPago = 25 }
+                ]
+            };
+
+            _repositoryMock.Setup(r => r.GetContasReceber(null, null, null, null))
+                .ReturnsAsync([fatura]);
+
+            var resultado = await _service.GetContasReceber(null, null);
+
+            Assert.Equal(25m, resultado[0].Pago);
+            Assert.Equal(75m, resultado[0].Restante);
+        }
+
         //Agrupamento por cliente
         [Fact]
         public async Task GetContasReceber_DeveAgruparPorCliente()

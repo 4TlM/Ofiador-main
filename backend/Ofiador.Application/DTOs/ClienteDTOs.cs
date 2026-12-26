@@ -9,19 +9,15 @@ namespace Ofiador.Application.DTOs
         [Required]
         public string Nome {get; set;} = string.Empty;
 
-        [Required]
-        public string Cpf_Cnpj {get; set;} = string.Empty;
+        public string? Cpf_Cnpj {get; set;}
 
-        [Required]
-        public string Email {get; set;} = string.Empty;
+        public string? Email {get; set;}
 
-        [Required]
-        public string Endereco {get; set;}= string.Empty;
-        [Required]
+        public string? Endereco {get; set;}
+
         public decimal Limite {get; set;}
 
-        [Required]
-        public string Telefone {get; set;} = string.Empty;
+        public string? Telefone {get; set;}
 
         public int IdEmpresa {get; set;}
 

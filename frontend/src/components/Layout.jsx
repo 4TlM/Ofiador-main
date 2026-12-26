@@ -161,6 +161,9 @@ const Layout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => window.localStorage.getItem("ofiador-sidebar-collapsed") === "true"
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -188,7 +191,7 @@ const Layout = () => {
     navigate("/login");
   };
 
-  const NavItem = ({ item, isMobile = false, onClick }) => {
+  const NavItem = ({ item, isMobile = false, onClick, isCollapsed = false }) => {
     const isActive = location.pathname === item.href;
     const Icon = isActive ? item.iconSolid : item.icon;
 
@@ -196,34 +199,57 @@ const Layout = () => {
       <Link
         to={item.href}
         onClick={onClick}
+        title={isCollapsed ? item.name : undefined}
+        aria-label={isCollapsed ? item.name : undefined}
         className={`group flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
           isActive
             ? "bg-white/20 text-white shadow-md"
             : "text-gray-300 hover:bg-white/10 hover:text-white"
-        } ${isMobile ? "mx-2" : ""}`}
+        } ${isMobile ? "mx-2" : ""} ${isCollapsed ? "justify-center px-2" : ""}`}
       >
         <Icon
           className={`h-5 w-5 flex-shrink-0 ${
             isActive ? "text-white" : "text-gray-400 group-hover:text-white"
           }`}
         />
-        <span>{item.name}</span>
-        {isActive && (
+        {!isCollapsed && <span>{item.name}</span>}
+        {isActive && !isCollapsed && (
           <div className="ml-auto h-1.5 w-1.5 rounded-full bg-white/50" />
         )}
       </Link>
     );
   };
 
+  const toggleSidebar = () => {
+    setSidebarCollapsed((collapsed) => {
+      const next = !collapsed;
+      window.localStorage.setItem("ofiador-sidebar-collapsed", String(next));
+      return next;
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       {/* Sidebar Desktop */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72">
+      <aside
+        className={`hidden lg:fixed lg:inset-y-0 lg:flex transition-all duration-200 ${
+          sidebarCollapsed ? "lg:w-20" : "lg:w-72"
+        }`}
+      >
         <div className="flex flex-col flex-1 bg-gradient-to-b from-primary-800 to-primary-900 shadow-xl">
           {/* Logo Area - SEM LISTRA AMARELA E SEM SOMBRA */}
-          <div className="flex flex-col items-center justify-center pt-8 pb-6 px-4">
+          <div className="flex flex-col items-center justify-center pt-5 pb-6 px-4">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? "Expandir menu" : "Recolher menu"}
+              title={sidebarCollapsed ? "Expandir menu" : "Recolher menu"}
+              className="mb-3 self-end rounded-lg p-2 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <Bars3Icon className="h-5 w-5" />
+            </button>
             {/* Logo sem sombra */}
-            <div className="mb-3">
+            {!sidebarCollapsed && <div className="mb-3">
               <img
                 src={logo1}
                 className="w-20 h-20 object-contain"
@@ -234,9 +260,9 @@ const Layout = () => {
                   e.target.src = "https://via.placeholder.com/80x80?text=O";
                 }}
               />
-            </div>
+            </div>}
             {/* Fonte personalizada para OFIADOR */}
-            <h1
+            {!sidebarCollapsed && <h1
               className="text-white text-center text-3xl font-bold tracking-wider"
               style={{
                 fontFamily: "'Afacad', 'Inter', sans-serif",
@@ -245,38 +271,46 @@ const Layout = () => {
               }}
             >
               OFIADOR
-            </h1>
-            <p className="text-white/50 text-xs mt-2 font-light">
+            </h1>}
+            {!sidebarCollapsed && <p className="text-white/50 text-xs mt-2 font-light">
               Sistema de Gestão
-            </p>
+            </p>}
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-3 py-6 space-y-1">
+          <nav className={`flex-1 py-6 space-y-1 ${sidebarCollapsed ? "px-2" : "px-3"}`}>
             {navigation.map((item) => (
-              <NavItem key={item.name} item={item} />
+              <NavItem
+                key={item.name}
+                item={item}
+                isCollapsed={sidebarCollapsed}
+              />
             ))}
           </nav>
 
           {/* User Profile */}
-          <div className="px-4 py-6 border-t border-white/10">
-            <div className="flex items-center gap-3">
+          <div className={`${sidebarCollapsed ? "px-2" : "px-4"} py-6 border-t border-white/10`}>
+            <div className={`flex items-center gap-3 ${sidebarCollapsed ? "flex-col justify-center" : ""}`}>
               <div className="relative">
                 <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
                   <UserCircleIcon className="h-7 w-7 text-white" />
                 </div>
                 <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-success rounded-full ring-2 ring-primary-800" />
               </div>
-              <div className="flex-1 min-w-0">
+              {!sidebarCollapsed && <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-white truncate">
                   {user?.nome || "Usuário"}
                 </p>
                 <p className="text-xs text-white/60 truncate">
                   {user?.login || "usuario@email.com"}
                 </p>
-              </div>
+              </div>}
+              {sidebarCollapsed && (
+                <span className="sr-only">{user?.nome || "Usuário"}</span>
+              )}
               <button
                 onClick={handleLogout}
+                aria-label="Sair"
                 className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-all duration-200"
                 title="Sair"
               >
@@ -418,7 +452,7 @@ const Layout = () => {
       </div>
 
       {/* Main Content */}
-      <main className="lg:pl-72">
+      <main className={`transition-all duration-200 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
         <div className="min-h-screen">
           <div className="hidden lg:flex justify-end px-6 pt-4">
             <ThemeToggle

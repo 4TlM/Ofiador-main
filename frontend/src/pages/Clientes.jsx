@@ -235,9 +235,7 @@ const Clientes = () => {
       newErrors.nome = "Nome deve ter pelo menos 3 caracteres";
     }
 
-    if (!formData.cpf_Cnpj.trim()) {
-      newErrors.cpf_Cnpj = "CPF ou CNPJ é obrigatório";
-    } else {
+    if (formData.cpf_Cnpj.trim()) {
       const documentoClean = formData.cpf_Cnpj.replace(/[^\d]/g, "");
       if (documentoClean.length !== 11 && documentoClean.length !== 14) {
         newErrors.cpf_Cnpj = "Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)";
@@ -247,22 +245,19 @@ const Clientes = () => {
       }
     }
 
-    if (!formData.telefone.trim()) {
-      newErrors.telefone = "Telefone é obrigatório";
+    if (formData.telefone.trim()) {
+      const telefoneClean = formData.telefone.replace(/[^\d]/g, "");
+      if (telefoneClean.length < 10 || telefoneClean.length > 11) {
+        newErrors.telefone = "Informe um telefone com 10 ou 11 dígitos";
+      }
     }
 
-    if (!formData.email.trim()) {
-      newErrors.email = "Email é obrigatório";
+    if (formData.email.trim() && !/^\S+@\S+\.\S+$/.test(formData.email)) {
+      newErrors.email = "Email inválido";
     }
 
-    if (!formData.endereco.trim()) {
-      newErrors.endereco = "Endereço é obrigatório";
-    }
-
-    if (!formData.limite) {
-      newErrors.limite = "Limite de crédito é obrigatório";
-    } else if (parseFloat(formData.limite) <= 0) {
-      newErrors.limite = "Limite de crédito deve ser maior que zero";
+    if (formData.limite && parseFloat(formData.limite) < 0) {
+      newErrors.limite = "Limite de crédito não pode ser negativo";
     }
 
     if (!formData.idEmpresa) {
@@ -321,11 +316,11 @@ const Clientes = () => {
     try {
       const clienteData = {
         nome: formData.nome.trim(),
-        cpf_Cnpj: formData.cpf_Cnpj.replace(/[^\d]/g, ""),
-        telefone: formData.telefone.replace(/[^\d]/g, ""),
-        email: formData.email.trim(),
-        endereco: formData.endereco.trim(),
-        limite: parseFloat(formData.limite),
+        cpf_Cnpj: formData.cpf_Cnpj.replace(/[^\d]/g, "") || null,
+        telefone: formData.telefone.replace(/[^\d]/g, "") || null,
+        email: formData.email.trim() || null,
+        endereco: formData.endereco.trim() || null,
+        limite: formData.limite ? parseFloat(formData.limite) : 0,
         idEmpresa: parseInt(formData.idEmpresa),
       };
 
@@ -338,7 +333,7 @@ const Clientes = () => {
       }
 
       setShowModal(false);
-      resetForm();
+      resetForm(formData.idEmpresa);
       await loadClientes();
     } catch (error) {
       console.error("Erro ao salvar cliente:", error);
@@ -421,7 +416,7 @@ const Clientes = () => {
     }
   };
 
-  const resetForm = () => {
+  const resetForm = (empresaId = "") => {
     setEditingCliente(null);
     setFormData({
       nome: "",
@@ -430,7 +425,7 @@ const Clientes = () => {
       email: "",
       endereco: "",
       limite: "",
-      idEmpresa: "",
+      idEmpresa: empresaId,
     });
     setFormErrors({});
     setEmpresaInputValue("");
@@ -508,9 +503,12 @@ const Clientes = () => {
     }));
 
   // Valor selecionado
-  const selectedEmpresa = empresaOptions.find(
-    (opt) => opt.value === parseInt(formData.idEmpresa)
+  const empresaSelecionada = empresas.find(
+    (empresa) => empresa.idEmpresa === Number(formData.idEmpresa)
   );
+  const selectedEmpresa = empresaSelecionada
+    ? { value: empresaSelecionada.idEmpresa, label: empresaSelecionada.nome }
+    : null;
 
   return (
     <div className="space-y-6">
@@ -524,7 +522,7 @@ const Clientes = () => {
         </div>
         <Button
           onClick={() => {
-            resetForm();
+            resetForm(formData.idEmpresa);
             setShowModal(true);
           }}
           icon={PlusIcon}
@@ -729,13 +727,19 @@ const Clientes = () => {
         isOpen={showModal}
         onClose={() => {
           setShowModal(false);
-          resetForm();
+          resetForm(formData.idEmpresa);
         }}
         title={editingCliente ? "Editar Cliente" : "Novo Cliente"}
         size="md"
         footer={
           <>
-            <Button variant="outline" onClick={() => setShowModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowModal(false);
+                resetForm(formData.idEmpresa);
+              }}
+            >
               Cancelar
             </Button>
             <Button
@@ -759,54 +763,49 @@ const Clientes = () => {
             placeholder="Digite o nome completo"
           />
           <Input
-            label="CPF ou CNPJ"
+            label="CPF ou CNPJ (opcional)"
             name="cpf_Cnpj"
             value={formData.cpf_Cnpj}
             onChange={handleChange}
             error={formErrors.cpf_Cnpj}
-            required
             placeholder="CPF ou CNPJ"
             maxLength={18}
           />
           <Input
-            label="Telefone"
+            label="Telefone (opcional)"
             name="telefone"
             value={formData.telefone}
             onChange={handleChange}
             placeholder="(00) 00000-0000"
             maxLength={15}
             error={formErrors.telefone}
-            required
           />
           <Input
-            label="Email"
+            label="Email (opcional)"
             name="email"
             type="email"
             value={formData.email}
             onChange={handleChange}
             placeholder="cliente@email.com"
             error={formErrors.email}
-            required
           />
           <Input
-            label="Endereço"
+            label="Endereço (opcional)"
             name="endereco"
             value={formData.endereco}
             onChange={handleChange}
             placeholder="Digite o endereço completo"
             error={formErrors.endereco}
-            required
           />
           <Input
-            label="Limite de Crédito"
+            label="Limite de Crédito (opcional)"
             name="limite"
             type="number"
             step="0.01"
-            min="0.01"
+            min="0"
             value={formData.limite}
             onChange={handleChange}
             error={formErrors.limite}
-            required
             placeholder="0,00"
           />
           <div>

@@ -130,6 +130,7 @@ namespace Ofiador.API.Controllers
                     Empresa = c.Cliente != null && c.Cliente.Empresa != null
                         ? c.Cliente.Empresa.Nome
                         : string.Empty,
+                    Cancelada = c.Cancelada,
 
                     ParcelasCompra = c.CompraParcelas.Select(cp => new ParcelaDTO
                     {
@@ -146,6 +147,7 @@ namespace Ofiador.API.Controllers
 
                     Itens = c.Itens.Select(i => new CompraItemDTOs
                     {
+                        IdProduto = i.IdProduto,
                         NomeProduto = i.NomeProduto,
                         CodigoBarras = i.CodigoBarras,
                         Quantidade = i.Quantidade,
@@ -185,6 +187,7 @@ namespace Ofiador.API.Controllers
                 Cliente = compra.Cliente?.Nome ?? "",
 
                 Empresa = compra.Empresa?.Nome ?? "",
+                Cancelada = compra.Cancelada,
 
                 ParcelasCompra = compra.CompraParcelas.Select(cp => new ParcelaDTO
                 {
@@ -200,6 +203,7 @@ namespace Ofiador.API.Controllers
 
                 Itens = compra.Itens.Select(i => new CompraItemDTOs
                 {
+                    IdProduto = i.IdProduto,
                     NomeProduto = i.NomeProduto,
                     CodigoBarras = i.CodigoBarras,
                     Quantidade = i.Quantidade,
@@ -252,6 +256,7 @@ namespace Ofiador.API.Controllers
                     Empresa = c.Empresa != null
                         ? c.Empresa.Nome
                         : string.Empty,
+                    Cancelada = c.Cancelada,
 
                     ParcelasCompra = c.CompraParcelas
                         .Select(cp => new ParcelaDTO
@@ -269,6 +274,7 @@ namespace Ofiador.API.Controllers
 
                     Itens = c.Itens.Select(i => new CompraItemDTOs
                     {
+                        IdProduto = i.IdProduto,
                         NomeProduto = i.NomeProduto,
                         CodigoBarras = i.CodigoBarras,
                         Quantidade = i.Quantidade,

@@ -22,6 +22,8 @@ namespace Ofiador.Domain.Entities
 
         public bool PagaNaCompra { get; set; }
 
+        public bool Cancelada { get; set; }
+
         public string? Atendente { get; set; }
 
         public int IdCliente { get; set; }

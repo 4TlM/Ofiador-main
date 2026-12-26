@@ -21,7 +21,7 @@ namespace Ofiador.Infrastructure.Repository
         }
 
         //verificar documento existente
-        public bool EmailExiste(string email)
+        public bool EmailExiste(string? email)
         {
             return _context.Clientes.Any(c => c.Email == email);
         }
@@ -33,7 +33,7 @@ namespace Ofiador.Infrastructure.Repository
         }
 
         //verificar se documento existe
-        public bool DocumentoExiste(string documento)
+        public bool DocumentoExiste(string? documento)
         {
             return _context.Clientes.Any(c => c.Cpf_Cnpj == documento);
         }
@@ -53,14 +53,14 @@ namespace Ofiador.Infrastructure.Repository
         }
 
         //Documento Atualizado Existente
-        public bool DocumentoAtualizadoExiste(string documento, int id)
+        public bool DocumentoAtualizadoExiste(string? documento, int id)
         {
             return _context.Clientes
                 .Any(c => c.Cpf_Cnpj == documento && c.IdCliente != id);
         }
         
         //Email Atualizado Existente
-        public bool EmailAtualizadoExiste(string email, int id)
+        public bool EmailAtualizadoExiste(string? email, int id)
         {
             return _context.Clientes
                 .Any(c => c.Email == email && c.IdCliente != id);
@@ -82,9 +82,13 @@ namespace Ofiador.Infrastructure.Repository
 
         public async Task<decimal> GetDivida(int idCliente)
         {
-            return await _context.CompraParcelas
-                .Where(p => p.Fatura.IdCliente == idCliente && !p.Pago)
-                .SumAsync(p => (decimal?)p.ValorParcela) ?? 0;
+            var faturas = await _context.Faturas
+                .Where(f => f.IdCliente == idCliente)
+                .Include(f => f.Pagamentos)
+                .ToListAsync();
+
+            return faturas.Sum(f =>
+                Math.Max(0m, f.Total - f.Pagamentos.Sum(p => p.ValorPago)));
         }
 
         public bool PossuiFaturaAberta(int idCliente)
@@ -114,12 +118,12 @@ namespace Ofiador.Infrastructure.Repository
 
         public decimal GetDividaSync(int idCliente)
         {
-            return _context.CompraParcelas
-                .Where(p =>
-                    p.Fatura.IdCliente == idCliente &&
-                    !p.Pago)
-                .Sum(p =>
-                    (decimal?)p.ValorParcela) ?? 0;
+            return _context.Faturas
+                .Where(f => f.IdCliente == idCliente)
+                .Include(f => f.Pagamentos)
+                .ToList()
+                .Sum(f =>
+                    Math.Max(0m, f.Total - f.Pagamentos.Sum(p => p.ValorPago)));
         }
     }
 }

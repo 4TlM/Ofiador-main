@@ -62,32 +62,23 @@ namespace Ofiador.Test.UnitTests.Service
             Assert.False(resultado.sucesso);
         }
 
-        //Limite Invalido
+        //Limite opcional
         [Fact]
-        public void CriarCliente_DeveValidarLimite()
+        public void CriarCliente_DevePermitirDadosCadastraisOpcionais()
         {
             var cliente = new Cliente
             {
                 Nome = "Pedro",
-
-                Cpf_Cnpj = "02480763374",
-
-                Email = "teste@gmail.com",
-
-                Telefone = "9633312958",
-
-                Endereco ="Rua das Paçocas",
-
-                Limite = 0,
-
+                Limite = 0m,
                 IdEmpresa = 1,
             };
 
-            _repositoryMock.Setup( r=> r.EmpresaExiste(1)).Returns(true);
+            _repositoryMock.Setup(r => r.EmpresaExiste(1)).Returns(true);
 
-            var resultado= _service.CriarCliente(cliente);
+            var resultado = _service.CriarCliente(cliente);
 
-            Assert.False(resultado.sucesso);
+            Assert.True(resultado.sucesso);
+            _repositoryMock.Verify(r => r.Adicionar(cliente), Times.Once);
         }
 
         //Empresa Obrigatoria

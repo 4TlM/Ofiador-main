@@ -126,14 +126,19 @@ namespace Ofiador.Infrastructure.Data
             .HasForeignKey(p => p.IdFatura);
 
             modelBuilder.Entity<Pagamento>()
-
             .HasOne(p => p.Fatura)
-
             .WithMany(f => f.Pagamentos)
-
             .HasForeignKey(p => p.IdFatura)
-
             .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Pagamento>()
+                .HasOne<Compra>()
+                .WithMany()
+                .HasForeignKey(p => p.IdCompra)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Pagamento>()
+                .HasIndex(p => p.IdCompra);
         }
 
         // Por enquanto, sem DbSets - vamos adicionar depois

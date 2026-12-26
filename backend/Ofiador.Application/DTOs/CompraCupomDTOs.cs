@@ -6,6 +6,7 @@ namespace Ofiador.Application.DTOs
     {
         public string CupomToken { get; set; } = string.Empty;
         public int IdCompra { get; set; }
+        public int IdEmpresa { get; set; }
         public DateTime DataCompra { get; set; }
         public string Empresa { get; set; } = string.Empty;
         public string CnpjEmpresa { get; set; } = string.Empty;
@@ -22,6 +23,7 @@ namespace Ofiador.Application.DTOs
         public int Parcelas { get; set; }
         public decimal Restante { get; set; }
         public bool PagaNaCompra { get; set; }
+        public bool Cancelada { get; set; }
         public string? MetodoPagamento { get; set; }
         public List<CompraCupomItemDTOs> Itens { get; set; } = new();
 
@@ -32,6 +34,7 @@ namespace Ofiador.Application.DTOs
                 .Select(item => new CompraCupomItemDTOs
                 {
                     Descricao = item.NomeProduto,
+                    IdProduto = item.IdProduto,
                     Quantidade = item.Quantidade,
                     ValorUnitario = item.PrecoUnitario,
                     Total = item.Subtotal
@@ -53,6 +56,7 @@ namespace Ofiador.Application.DTOs
             {
                 CupomToken = compra.CupomToken ?? string.Empty,
                 IdCompra = compra.IdCompra,
+                IdEmpresa = compra.IdEmpresa,
                 DataCompra = compra.Data_Compra,
                 Empresa = compra.Empresa?.Nome ?? string.Empty,
                 CnpjEmpresa = compra.Empresa?.Cnpj ?? string.Empty,
@@ -71,6 +75,7 @@ namespace Ofiador.Application.DTOs
                 Parcelas = compra.Parcelas,
                 Restante = compra.PagaNaCompra ? 0m : compra.Valor_Total,
                 PagaNaCompra = compra.PagaNaCompra,
+                Cancelada = compra.Cancelada,
                 MetodoPagamento = compra.MetodoPagamento,
                 Itens = itens
             };
@@ -79,6 +84,8 @@ namespace Ofiador.Application.DTOs
 
     public class CompraCupomItemDTOs
     {
+        public int IdProduto { get; set; }
+
         public string Descricao { get; set; } = string.Empty;
         public int Quantidade { get; set; }
         public decimal ValorUnitario { get; set; }

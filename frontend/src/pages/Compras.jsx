@@ -41,6 +41,20 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
     return clean.replace(/^(\d{3})(\d{3})(\d{3})(\d{0,2})/, "$1.$2.$3-$4");
   };
 
+  const formatCNPJ = (value) => {
+    const clean = value.replace(/[^\d]/g, "").slice(0, 14);
+    if (clean.length <= 2) return clean;
+    if (clean.length <= 5) return clean.replace(/^(\d{2})(\d{0,3})/, "$1.$2");
+    if (clean.length <= 8) return clean.replace(/^(\d{2})(\d{3})(\d{0,3})/, "$1.$2.$3");
+    if (clean.length <= 12) return clean.replace(/^(\d{2})(\d{3})(\d{3})(\d{0,4})/, "$1.$2.$3/$4");
+    return clean.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})/, "$1.$2.$3/$4-$5");
+  };
+
+  const formatDocumento = (value) => {
+    const clean = value.replace(/[^\d]/g, "");
+    return clean.length > 11 ? formatCNPJ(clean) : formatCPF(clean);
+  };
+
   const formatTelefone = (value) => {
     const clean = value.replace(/[^\d]/g, "");
     if (clean.length <= 2) return clean;
@@ -78,7 +92,7 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === "cpf_Cnpj") {
-      setFormData({ ...formData, [name]: formatCPF(value) });
+      setFormData({ ...formData, [name]: formatDocumento(value) });
     } else if (name === "telefone") {
       setFormData({ ...formData, [name]: formatTelefone(value) });
     } else if (name === "limite") {
@@ -113,36 +127,29 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
       errors.nome = "Nome deve ter pelo menos 3 caracteres";
     }
 
-    if (!formData.cpf_Cnpj.trim()) {
-      errors.cpf_Cnpj = "CPF é obrigatório";
-    } else {
+    if (formData.cpf_Cnpj.trim()) {
       const cpfClean = formData.cpf_Cnpj.replace(/[^\d]/g, "");
 
-      if (cpfClean.length !== 11) {
-        errors.cpf_Cnpj = "CPF deve ter 11 dígitos";
-      } else if (!validateCPF(formData.cpf_Cnpj)) {
+      if (cpfClean.length !== 11 && cpfClean.length !== 14) {
+        errors.cpf_Cnpj = "Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)";
+      } else if (cpfClean.length === 11 && !validateCPF(formData.cpf_Cnpj)) {
         errors.cpf_Cnpj = "CPF inválido";
       }
     }
 
-    if (!formData.telefone.trim()) {
-      errors.telefone = "Telefone é obrigatório";
+    if (formData.telefone.trim()) {
+      const telefone = formData.telefone.replace(/[^\d]/g, "");
+      if (telefone.length < 10 || telefone.length > 11) {
+        errors.telefone = "Informe um telefone com 10 ou 11 dígitos";
+      }
     }
 
-    if (!formData.email.trim()) {
-      errors.email = "Email é obrigatório";
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    if (formData.email.trim() && !/^\S+@\S+\.\S+$/.test(formData.email)) {
       errors.email = "Email inválido";
     }
 
-    if (!formData.endereco.trim()) {
-      errors.endereco = "Endereço é obrigatório";
-    }
-
-    if (!formData.limite) {
-      errors.limite = "Limite de crédito é obrigatório";
-    } else if (parseFloat(formData.limite) <= 0) {
-      errors.limite = "Limite de crédito deve ser maior que zero";
+    if (formData.limite && parseFloat(formData.limite) < 0) {
+      errors.limite = "Limite não pode ser negativo";
     }
 
     if (!formData.idEmpresa) {
@@ -165,11 +172,11 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
     try {
       const clienteData = {
         nome: formData.nome.trim(),
-        cpf_Cnpj: formData.cpf_Cnpj.replace(/[^\d]/g, ""),
-        telefone: formData.telefone.replace(/[^\d]/g, ""),
-        email: formData.email.trim(),
-        endereco: formData.endereco.trim(),
-        limite: parseFloat(formData.limite),
+        cpf_Cnpj: formData.cpf_Cnpj.replace(/[^\d]/g, "") || null,
+        telefone: formData.telefone.replace(/[^\d]/g, "") || null,
+        email: formData.email.trim() || null,
+        endereco: formData.endereco.trim() || null,
+        limite: formData.limite ? parseFloat(formData.limite) : 0,
         idEmpresa: parseInt(formData.idEmpresa),
       };
 
@@ -185,11 +192,15 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
         email: "",
         endereco: "",
         limite: "",
-        idEmpresa: "",
+        idEmpresa: formData.idEmpresa,
       });
       setEmpresaInputValue("");
     } catch (error) {
-      toast.error(error.response?.data?.message || "Erro ao cadastrar cliente");
+      toast.error(
+        error.response?.data?.erro ||
+          error.response?.data?.message ||
+          "Erro ao cadastrar cliente"
+      );
     } finally {
       setLoading(false);
     }
@@ -210,9 +221,12 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
     }));
 
   // Valor selecionado
-  const selectedEmpresa = empresaOptions.find(
-    (opt) => opt.value === parseInt(formData.idEmpresa)
+  const empresaSelecionada = empresas.find(
+    (empresa) => empresa.idEmpresa === Number(formData.idEmpresa)
   );
+  const selectedEmpresa = empresaSelecionada
+    ? { value: empresaSelecionada.idEmpresa, label: empresaSelecionada.nome }
+    : null;
 
   return (
     <Modal
@@ -241,52 +255,47 @@ const ClienteRapidoModal = ({ isOpen, onClose, onClienteCriado, empresas }) => {
           required
         />
         <Input
-          label="CPF"
+          label="CPF ou CNPJ (opcional)"
           name="cpf_Cnpj"
           value={formData.cpf_Cnpj}
           onChange={handleChange}
           error={errors.cpf_Cnpj}
-          required
-          placeholder="000.000.000-00"
-          maxLength={14}
+          placeholder="CPF ou CNPJ"
+          maxLength={18}
         />
         <Input
-          label="Telefone"
+          label="Telefone (opcional)"
           name="telefone"
           value={formData.telefone}
           onChange={handleChange}
           placeholder="(00) 00000-0000"
           maxLength={15}
           error={errors.telefone}
-          required
         />
         <Input
-          label="Email"
+          label="Email (opcional)"
           name="email"
           type="email"
           value={formData.email}
           onChange={handleChange}
           error={errors.email}
-          required
         />
         <Input
-          label="Endereço"
+          label="Endereço (opcional)"
           name="endereco"
           value={formData.endereco}
           onChange={handleChange}
           error={errors.endereco}
-          required
         />
         <Input
-          label="Limite de Crédito"
+          label="Limite de Crédito (opcional)"
           name="limite"
           type="number"
           step="0.01"
-          min="0.01"
+          min="0"
           value={formData.limite}
           onChange={handleChange}
           error={errors.limite}
-          required
           placeholder="0,00"
         />
         <div>
@@ -657,7 +666,7 @@ const Compras = () => {
       await loadClientes();
 
       setFormData({
-        idEmpresa: "",
+        idEmpresa: formData.idEmpresa,
         idCliente: "",
         valor_Total: "",
         data_Compra: new Date().toISOString().split("T")[0],
@@ -678,7 +687,11 @@ const Compras = () => {
 
   const handleClienteCriado = (novoCliente) => {
     setClientes([...clientes, novoCliente]);
-    setFormData({ ...formData, idCliente: novoCliente.idCliente.toString() });
+    setFormData({
+      ...formData,
+      idEmpresa: novoCliente.idEmpresa.toString(),
+      idCliente: novoCliente.idCliente.toString(),
+    });
     setNomeNoCupom(novoCliente.nome || "");
     toast.success("Cliente adicionado e selecionado automaticamente");
   };
@@ -738,11 +751,11 @@ const Compras = () => {
                 <Select
                   options={empresas
                     .filter(
-                      (emp) =>
-                        !empresaInputValue ||
-                        emp.nome
-                          .toLowerCase()
-                          .includes(empresaInputValue.toLowerCase())
+                    (emp) =>
+                      !empresaInputValue ||
+                      emp.nome
+                        .toLowerCase()
+                        .includes(empresaInputValue.toLowerCase())
                     )
                     .slice(0, empresaInputValue ? empresas.length : 6)
                     .map((emp) => ({ value: emp.idEmpresa, label: emp.nome }))}
@@ -759,12 +772,15 @@ const Compras = () => {
                         }
                       : null
                   }
-                  onChange={(opt) =>
+                  onChange={(opt) => {
+                    const idEmpresa = opt ? opt.value.toString() : "";
                     setFormData({
                       ...formData,
-                      idEmpresa: opt ? opt.value.toString() : "",
-                    })
-                  }
+                      idEmpresa,
+                      idCliente: "",
+                    });
+                    setNomeNoCupom("");
+                  }}
                   onInputChange={(val) => setEmpresaInputValue(val)}
                   placeholder="Pesquisar empresa..."
                   isClearable
@@ -886,15 +902,17 @@ const Compras = () => {
                       options={clientes
                         .filter(
                           (cli) =>
-                            !inputValue ||
-                            `${cli.nome} - ${cli.cpf_Cnpj}`
-                              .toLowerCase()
-                              .includes(inputValue.toLowerCase())
+                            (!formData.idEmpresa ||
+                              cli.idEmpresa === Number(formData.idEmpresa)) &&
+                            (!inputValue ||
+                              `${cli.nome} - ${cli.cpf_Cnpj || ""}`
+                                .toLowerCase()
+                                .includes(inputValue.toLowerCase()))
                         )
                         .slice(0, inputValue ? clientes.length : 6)
                         .map((cli) => ({
                           value: cli.idCliente,
-                          label: `${cli.nome} - ${cli.cpf_Cnpj}`,
+                          label: `${cli.nome} - ${cli.cpf_Cnpj || "Sem documento"}`,
                         }))}
                       value={
                         clientes.find(
@@ -914,7 +932,7 @@ const Compras = () => {
                                   (cli) =>
                                     cli.idCliente ===
                                     parseInt(formData.idCliente)
-                                )?.cpf_Cnpj
+                                )?.cpf_Cnpj || "Sem documento"
                               }`,
                             }
                           : null
@@ -925,6 +943,9 @@ const Compras = () => {
                         );
                         setFormData({
                           ...formData,
+                          idEmpresa: cliente
+                            ? cliente.idEmpresa.toString()
+                            : formData.idEmpresa,
                           idCliente: opt ? opt.value.toString() : "",
                         });
                         setNomeNoCupom(cliente?.nome || "");
@@ -1115,7 +1136,7 @@ const Compras = () => {
                 variant="outline"
                 onClick={() => {
                   setFormData({
-                    idEmpresa: "",
+                    idEmpresa: formData.idEmpresa,
                     idCliente: "",
                     valor_Total: "",
                     data_Compra: new Date().toISOString().split("T")[0],
@@ -1189,9 +1210,17 @@ const Compras = () => {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {currentCompras.map((compra) => (
-                        <tr key={compra.idCompra} className="hover:bg-gray-50">
+                        <tr
+                          key={compra.idCompra}
+                          className={compra.cancelada ? "bg-red-50" : "hover:bg-gray-50"}
+                        >
                           <td className="px-6 py-4 text-sm text-gray-500">
                             {compra.idCompra}
+                            {compra.cancelada && (
+                              <span className="ml-2 font-semibold text-red-600">
+                                CANCELADA
+                              </span>
+                            )}
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-900">
                             {formatDate(compra.data_Compra)}

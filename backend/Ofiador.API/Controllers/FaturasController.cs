@@ -118,7 +118,7 @@ namespace Ofiador.API.Controllers
 
 // Total utilizado
 var limiteUtilizado = _context.Compras
-    .Where(c => c.IdCliente == cliente.IdCliente)
+    .Where(c => c.IdCliente == cliente.IdCliente && !c.Cancelada)
     .Sum(c => (decimal?)c.Valor_Total) ?? 0;
 
 // Total pago

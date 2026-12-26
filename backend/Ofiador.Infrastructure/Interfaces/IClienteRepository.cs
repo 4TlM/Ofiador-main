@@ -6,17 +6,17 @@ namespace Ofiador.Infrastructure.Interfaces
     { 
         Cliente? BuscarPorId(int id);
 
-        bool EmailExiste(string email);
+        bool EmailExiste(string? email);
 
         bool EmpresaExiste(int idEmpresa);
 
-        bool DocumentoExiste(string documento);
+        bool DocumentoExiste(string? documento);
 
         void Adicionar(Cliente cliente);
 
-        bool DocumentoAtualizadoExiste(string documento, int id);
+        bool DocumentoAtualizadoExiste(string? documento, int id);
 
-        bool EmailAtualizadoExiste(string email, int id);
+        bool EmailAtualizadoExiste(string? email, int id);
 
         void Remover (Cliente cliente);
 

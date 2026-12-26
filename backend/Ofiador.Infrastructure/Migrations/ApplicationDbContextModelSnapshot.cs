@@ -31,7 +31,6 @@ namespace Ofiador.Infrastructure.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdCliente"));
 
                     b.Property<string>("Cpf_Cnpj")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Email")
@@ -88,6 +87,9 @@ namespace Ofiador.Infrastructure.Migrations
 
                     b.Property<DateTime>("Data_Compra")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Cancelada")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("IdCliente")
                         .HasColumnType("integer");
@@ -321,6 +323,9 @@ namespace Ofiador.Infrastructure.Migrations
                     b.Property<int>("IdFatura")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("IdCompra")
+                        .HasColumnType("integer");
+
                     b.Property<string>("MetodoPagamento")
                         .IsRequired()
                         .HasColumnType("text");
@@ -331,6 +336,8 @@ namespace Ofiador.Infrastructure.Migrations
                     b.HasKey("IdPagamento");
 
                     b.HasIndex("IdFatura");
+
+                    b.HasIndex("IdCompra");
 
                     b.ToTable("Pagamentos");
                 });
@@ -491,6 +498,11 @@ namespace Ofiador.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Fatura");
+
+                    b.HasOne("Ofiador.Domain.Entities.Compra", null)
+                        .WithMany()
+                        .HasForeignKey("IdCompra")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Ofiador.Domain.Entities.Produto", b =>

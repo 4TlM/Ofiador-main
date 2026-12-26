@@ -61,6 +61,22 @@ namespace Ofiador.Application.DTOs
         public int Quantidade { get; set; }
     }
 
+    public class PdvVendaAtualizarDTOs
+    {
+        public string? NomeNoCupom { get; set; }
+
+        public List<PdvItemAtualizarDTOs> Itens { get; set; } = new();
+    }
+
+    public class PdvItemAtualizarDTOs
+    {
+        public int IdProduto { get; set; }
+
+        public int Quantidade { get; set; }
+
+        public decimal PrecoUnitario { get; set; }
+    }
+
     public class PdvVendaResponseDTOs
     {
         public int IdCompra { get; set; }
